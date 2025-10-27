@@ -1,0 +1,70 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f1f1;
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+}
+
+.container {
+    width: 100%;
+    max-width: 450px;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 12px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+}
+
+form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+input {
+    flex: 1;
+    padding: 8px;
+}
+
+button {
+    background: #00b300;
+    border: none;
+    color: #fff;
+    padding: 8px 14px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+button:hover {
+    background: #009900;
+}
+
+.tarefa {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: #fafafa;
+    border-radius: 6px;
+    border-left: 5px solid #2196f3;
+}
+
+.tarefa.concluida {
+    text-decoration: line-through;
+    opacity: 0.6;
+    border-left-color: #4caf50;
+}
+
+.btn-delete {
+    background: #d9534f;
+    border: none;
+    color: white;
+    padding: 6px;
+    cursor: pointer;
+    border-radius: 4px;
+}
