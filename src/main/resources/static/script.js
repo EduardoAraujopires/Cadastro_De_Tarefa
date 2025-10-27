@@ -1,64 +1,134 @@
 const API_URL = "http://localhost:8080/cadastro";
 
-const listaTarefas = document.getElementById("listaTarefas");
-const form = document.getElementById("formTarefa");
+let filtroAtual = "todas";
 
-async function carregarTarefas() {
-	const res = await fetch(API_URL);
-	const tarefas = await res.json();
-	listaTarefas.innerHTML = "";
+const listaTarefas = document.getElementById("taskList");
+const btnAdicionar = document.getElementById("btnAdicionar");
+const inputTitulo = document.getElementById("titulo");
+const inputDescricao = document.getElementById("descricao");
+const filtros = document.querySelectorAll(".filter-group button");
 
-	tarefas.forEach(tarefa => {
-		const li = document.createElement("li");
-		li.className = "tarefa";
-		if (tarefa.concluida) li.classList.add("concluida");
-
-		li.innerHTML = `
-            <span onclick="toggleConcluida(${tarefa.id}, ${tarefa.concluida})">
-                <strong>${tarefa.titulo}</strong><br>
-                <small>${tarefa.descricao || ""}</small>
-            </span>
-            <button class="btn-delete" onclick="removerTarefa(${tarefa.id})">X</button>
-        `;
-
-		listaTarefas.appendChild(li);
-	});
-}
-
-form.addEventListener("submit", async (e) => {
-	e.preventDefault();
-
-	const novaTarefa = {
-		titulo: document.getElementById("titulo").value,
-		descricao: document.getElementById("descricao").value,
-		concluida: false
-	};
-
-	await fetch(API_URL, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(novaTarefa)
-	});
-
-	form.reset();
-	carregarTarefas();
+// Eventos
+btnAdicionar.addEventListener("click", addTask);
+filtros.forEach(btn => {
+    btn.addEventListener("click", () => setFiltro(btn.dataset.filter, btn));
 });
 
+// Funções
+
+// Buscar todas as tarefas e renderizar
+async function fetchTasks() {
+    try {
+        const res = await fetch(API_URL);
+        const tasks = await res.json();
+        renderTasks(tasks);
+    } catch (err) {
+        console.error("Erro ao buscar tarefas:", err);
+    }
+}
+
+// Renderiza tarefas na tabela
+function renderTasks(tasks) {
+    listaTarefas.innerHTML = "";
+
+    const filtered = tasks.filter(t => {
+        if (filtroAtual === "todas") return true;
+        return filtroAtual === "pendente" ? !t.concluidas : t.concluidas;
+    });
+
+    filtered.forEach(task => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td>${task.id}</td>
+            <td>${task.titulo}</td>
+            <td>${task.descricao || ''}</td>
+            <td class="${task.concluidas ? 'tarefa-concluida' : 'tarefa-pendente'}">
+                ${task.concluidas ? 'Concluída' : 'Pendente'}
+            </td>
+            <td>
+                <button class="action-btn complete-btn" onclick="toggleConcluida(${task.id}, ${task.concluidas})">
+                    ✅
+                </button>
+                <button class="action-btn delete-btn" onclick="removerTarefa(${task.id})">
+                    🗑
+                </button>
+            </td>
+        `;
+
+        listaTarefas.appendChild(tr);
+    });
+}
+
+// Atualiza o filtro ativo
+function setFiltro(filtro, botao) {
+    filtroAtual = filtro;
+    filtros.forEach(b => b.classList.remove("active"));
+    botao.classList.add("active");
+    fetchTasks();
+}
+
+// Adiciona nova tarefa
+async function addTask() {
+    const titulo = inputTitulo.value.trim();
+    const descricao = inputDescricao.value.trim();
+    if (!titulo) return;
+
+    const novaTarefa = {
+        titulo,
+        descricao,
+        concluidas: false
+    };
+
+    try {
+        await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(novaTarefa)
+        });
+
+        inputTitulo.value = "";
+        inputDescricao.value = "";
+        fetchTasks();
+    } catch (err) {
+        console.error("Erro ao adicionar tarefa:", err);
+    }
+}
+
+// Marca/desmarca tarefa como concluída
 async function toggleConcluida(id, statusAtual) {
-	await fetch(`${API_URL}/${id}`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ concluida: !statusAtual })
-	});
-	carregarTarefas();
+    try {
+        // Busca tarefa completa
+        const res = await fetch(`${API_URL}/${id}`);
+        const tarefa = await res.json();
+
+        // Atualiza status
+        tarefa.concluidas = !statusAtual;
+
+        // Envia para backend
+        await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(tarefa)
+        });
+
+        fetchTasks();
+    } catch (err) {
+        console.error("Erro ao atualizar tarefa:", err);
+    }
 }
 
+// Remove tarefa
 async function removerTarefa(id) {
-	await fetch(`${API_URL}/${id}`, {
-		method: "DELETE"
-	});
-	carregarTarefas();
+    if (!confirm("Tem certeza que deseja excluir esta tarefa?")) return;
+
+    try {
+        await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        fetchTasks();
+    } catch (err) {
+        console.error("Erro ao remover tarefa:", err);
+    }
 }
 
-// Carrega ao iniciar
-carregarTarefas();
+// Inicializa
+fetchTasks();

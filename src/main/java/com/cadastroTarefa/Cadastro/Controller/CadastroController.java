@@ -46,7 +46,7 @@ public class CadastroController {
 		cadastroExistente.setConcluidas(cadastro.getConcluidas());
 		cadastroExistente.setTitulo(cadastro.getTitulo());
 
-		return service.save(cadastro);
+		return service.save(cadastroExistente);
 	}
 
 	@PostMapping
